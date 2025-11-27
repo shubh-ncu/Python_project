@@ -1,0 +1,121 @@
+import json
+import os
+from pathlib import Path
+from datetime import datetime
+
+# ---------- Config ----------
+DATA_FILE = Path("plants.json")
+BACKUP_DIR = Path("backups")
+BACKUP_DIR.mkdir(exist_ok=True)
+
+# ---------- Default Data ----------
+default_plants = {
+    "Aloe Vera": {
+        "sunlight": "Bright indirect light",
+        "water": "Every 2-3 weeks",
+        "soil": "Well-draining succulent soil",
+        "season": "Summer",
+        "notes": "Do not overwater"
+    },
+    "Rose": {
+        "sunlight": "Full sunlight",
+        "water": "Every 2 days",
+        "soil": "Loamy soil",
+        "season": "Spring",
+        "notes": "Prune regularly"
+    },
+    "Tulsi": {
+        "sunlight": "Moderate to full sun",
+        "water": "Daily",
+        "soil": "Rich organic soil",
+        "season": "Monsoon",
+        "notes": "Medicinal plant"
+    }
+}
+
+# ---------- Load & Save ----------
+def load_data():
+    if not DATA_FILE.exists():
+        save_data(default_plants)
+    with open(DATA_FILE, "r") as f:
+        return json.load(f)
+
+def save_data(data):
+    with open(DATA_FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+def backup_database():
+    backup_path = BACKUP_DIR / f"plants_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    with open(backup_path, "w") as backup:
+        json.dump(load_data(), backup, indent=4)
+
+# ---------- Features ----------
+def list_plants():
+    plants = load_data()
+    print("\n🌿 Available Plants:")
+    for p in plants:
+        print(f" - {p}")
+
+def search_plant():
+    name = input("\nEnter plant name: ").title()
+    plants = load_data()
+    if name in plants:
+        plant = plants[name]
+        print("\n--------- Plant Details ---------")
+        for k, v in plant.items():
+            print(f"{k.title():<10}: {v}")
+    else:
+        print("❌ Plant not found in database!")
+
+def add_plant():
+    plants = load_data()
+    name = input("\nEnter plant name to add: ").title()
+    if name in plants:
+        print("⚠ Plant already exists!")
+        return
+
+    plants[name] = {
+        "sunlight": input("Sunlight requirement: "),
+        "water": input("Water schedule: "),
+        "soil": input("Soil type: "),
+        "season": input("Best season: "),
+        "notes": input("Extra notes: ")
+    }
+    save_data(plants)
+    print("✅ Plant added successfully!")
+
+def delete_plant():
+    plants = load_data()
+    name = input("\nEnter plant name to delete: ").title()
+    if name in plants:
+        del plants[name]
+        save_data(plants)
+        print("🗑 Deleted successfully!")
+    else:
+        print("❌ Plant not found")
+
+def menu():
+    while True:
+        print("""
+========== 🌱 Plant Information Finder 🌱 ==========
+1. List all plants
+2. Search plant details
+3. Add new plant
+4. Delete a plant
+5. Backup database
+6. Exit
+-----------------------------------------------------
+        """)
+
+        choice = input("Enter choice (1-6): ")
+
+        if choice == "1": list_plants()
+        elif choice == "2": search_plant()
+        elif choice == "3": add_plant()
+        elif choice == "4": delete_plant()
+        elif choice == "5": backup_database(); print("📦 Backup created!")
+        elif choice == "6": print("👋 Goodbye!"); break
+        else: print("❌ Invalid choice!")
+
+if _name_ == "_main_":
+    menu()
